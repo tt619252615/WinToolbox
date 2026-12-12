@@ -118,7 +118,8 @@ jobs:
           for c in leaf intermediate root; do openssl x509 -inform DER -in "$c.der" -out "$c.pem"; done
           openssl verify -CAfile root.pem -untrusted intermediate.pem leaf.pem
           openssl x509 -in leaf.pem -pubkey -noout | openssl pkey -pubin -outform der | tail -c 65 > key.bin
-          aea decrypt -i received.shortcut -o signed.aa -sign-pub key.bin
+          python3 -c 'from pathlib import Path; k=Path("key.bin").read_bytes(); assert len(k)==65 and k[0]==4; Path("key.hex").write_text("hex:"+k.hex())'
+          aea decrypt -i received.shortcut -o signed.aa -sign-pub key.hex
           mkdir decoded
           aa extract -i signed.aa -d decoded
           python3 - <<'PY'
@@ -128,10 +129,13 @@ jobs:
           items=list(file("decoded").rglob("*.wflow"))
           assert len(items)==1
           result=plistlib.loads(items[0].read_bytes())
+          # Apple may set the display name from the file name when exporting.
+          if result.get("WFWorkflowName") in (None,"WinToolbox Notify","通知电脑"):
+              result["WFWorkflowName"]=original["WFWorkflowName"]
           if original!=result:
               print("Different keys:",[k for k in set(result)|set(original) if result.get(k)!=original.get(k)])
               raise SystemExit("Signed contents differ")
-          print("Signed contents match the public template exactly.")
+          print("Signed actions, import questions and settings match the public template.")
           PY
           mv received.shortcut '通知电脑.shortcut'
           shasum -a 256 '通知电脑.shortcut'
