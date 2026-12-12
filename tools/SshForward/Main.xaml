@@ -34,6 +34,7 @@
    <Setter Property="Background" Value="#FCFDFE"/><Setter Property="CornerRadius" Value="7"/>
    <Setter Property="BorderBrush" Value="#CBD9E0"/><Setter Property="BorderThickness" Value="1"/>
    <Style.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" Value="#91B5BB"/></Trigger>
     <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#078773"/><Setter Property="Background" Value="White"/></Trigger>
    </Style.Triggers>
   </Style>
@@ -41,48 +42,121 @@
    <Setter Property="Margin" Value="0,0,0,7"/><Setter Property="FontSize" Value="13"/>
    <Setter Property="Foreground" Value="#405768"/>
   </Style>
+  <Style x:Key="ScrollPage" TargetType="RepeatButton">
+   <Setter Property="Focusable" Value="False"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="SlimScroll" TargetType="ScrollViewer">
+   <Setter Property="Focusable" Value="False"/>
+   <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+   <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ScrollViewer">
+     <DockPanel Background="Transparent">
+      <ScrollBar DockPanel.Dock="Right" x:Name="PART_VerticalScrollBar" Width="12" Focusable="False"
+        Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+        Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+        Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}">
+       <ScrollBar.Template>
+        <ControlTemplate TargetType="ScrollBar">
+         <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+          <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+          <Track.Thumb>
+           <Thumb Cursor="Hand">
+            <Thumb.Template>
+             <ControlTemplate TargetType="Thumb">
+              <Border Background="Transparent"><Border x:Name="Handle" CornerRadius="3" Background="#BDCFD3" Margin="4,2,3,2" Width="5"/></Border>
+              <ControlTemplate.Triggers>
+               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Handle" Property="Background" Value="#7BAAA4"/></Trigger>
+               <Trigger Property="IsDragging" Value="True"><Setter TargetName="Handle" Property="Background" Value="#388B80"/></Trigger>
+              </ControlTemplate.Triggers>
+             </ControlTemplate>
+            </Thumb.Template>
+           </Thumb>
+          </Track.Thumb>
+          <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+         </Track>
+        </ControlTemplate>
+       </ScrollBar.Template>
+      </ScrollBar>
+      <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" CanContentScroll="{TemplateBinding CanContentScroll}"
+                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
+     </DockPanel>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="MenuPanel" TargetType="Border">
+   <Setter Property="Background" Value="White"/>
+   <Setter Property="BorderBrush" Value="#D7E4E6"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="CornerRadius" Value="12"/>
+   <Setter Property="Margin" Value="10,6,10,12"/>
+   <Setter Property="Padding" Value="6"/>
+   <Setter Property="Effect"><Setter.Value>
+    <DropShadowEffect Color="#1F3E4D" BlurRadius="12" ShadowDepth="3" Direction="270" Opacity=".16"/>
+   </Setter.Value></Setter>
+  </Style>
+  <Style x:Key="Chevron" TargetType="Path">
+   <Setter Property="Data" Value="M1 2L6 7 11 2"/>
+   <Setter Property="Stroke" Value="#557582"/><Setter Property="StrokeThickness" Value="1.6"/>
+   <Setter Property="StrokeLineJoin" Value="Round"/>
+   <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="HorizontalAlignment" Value="Center"/>
+   <Setter Property="RenderTransformOrigin" Value=".5,.5"/>
+  </Style>
   <Style TargetType="ComboBox">
-   <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
-   <Setter Property="Template">
-    <Setter.Value>
-     <ControlTemplate TargetType="ComboBox">
-      <Grid>
-       <Border Style="{StaticResource Input}">
-        <Grid>
-         <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand">
-          <ToggleButton.Template>
-           <ControlTemplate TargetType="ToggleButton">
-            <Border Background="Transparent"><Path HorizontalAlignment="Right" VerticalAlignment="Center" Stroke="#537082" StrokeThickness="1.5" Data="M0,0 L5,5 10,0" Margin="0,0,3,0"/></Border>
-           </ControlTemplate>
-          </ToggleButton.Template>
-         </ToggleButton>
-         <ContentPresenter x:Name="Selected" Content="{TemplateBinding SelectionBoxItem}" IsHitTestVisible="False" VerticalAlignment="Center"/>
-         <TextBox x:Name="PART_EditableTextBox" Visibility="Collapsed" Margin="0,0,21,0" VerticalContentAlignment="Center" />
-        </Grid>
-       </Border>
-       <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False">
-        <Border Background="White" BorderThickness="1" BorderBrush="#CCDCE2" Padding="4" Margin="0,3" CornerRadius="7"
-                MinWidth="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}">
-         <ScrollViewer MaxHeight="225" CanContentScroll="True" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
-        </Border>
-       </Popup>
-      </Grid>
-      <ControlTemplate.Triggers>
-       <Trigger Property="IsEditable" Value="True">
-        <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible"/>
-        <Setter TargetName="Selected" Property="Visibility" Value="Collapsed"/>
-       </Trigger>
-      </ControlTemplate.Triggers>
-     </ControlTemplate>
-    </Setter.Value>
-   </Setter>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="ComboBox">
+     <Grid>
+      <Border x:Name="Box" Style="{StaticResource Input}" Padding="0">
+       <Grid>
+        <ToggleButton Focusable="False" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand">
+         <ToggleButton.Template>
+          <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+         </ToggleButton.Template>
+        </ToggleButton>
+        <DockPanel IsHitTestVisible="False" Margin="10,0,12,0">
+         <Path DockPanel.Dock="Right" x:Name="Arrow" Style="{StaticResource Chevron}"/>
+         <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center"/>
+        </DockPanel>
+       </Grid>
+      </Border>
+      <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" HorizontalOffset="-10"
+             AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+       <Grid>
+        <Border Style="{StaticResource MenuPanel}" Width="{Binding ActualWidth,RelativeSource={RelativeSource TemplatedParent}}"/>
+        <ItemsPresenter Margin="17,13,17,19" KeyboardNavigation.DirectionalNavigation="Contained"/>
+       </Grid>
+      </Popup>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsDropDownOpen" Value="True">
+       <Setter TargetName="Box" Property="BorderBrush" Value="#078773"/>
+       <Setter TargetName="Arrow" Property="Stroke" Value="#078773"/>
+       <Setter TargetName="Arrow" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter>
+      </Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
   </Style>
   <Style TargetType="ComboBoxItem">
+   <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="ComboBoxItem">
-     <Border x:Name="Choice" Padding="8,6" Background="Transparent" CornerRadius="4"><ContentPresenter/></Border>
+     <Border x:Name="Choice" Padding="9,0" Height="35" Background="Transparent" CornerRadius="7">
+      <DockPanel VerticalAlignment="Center">
+       <Path x:Name="Check" DockPanel.Dock="Right" Visibility="Hidden" Data="M1 6L5 10 13 2" Stroke="#087D6E" StrokeThickness="1.8" VerticalAlignment="Center"/>
+       <ContentPresenter/>
+      </DockPanel>
+     </Border>
      <ControlTemplate.Triggers>
-      <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Choice" Property="Background" Value="#E1F3EF"/></Trigger>
+      <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Choice" Property="Background" Value="#EFF5F6"/></Trigger>
+      <Trigger Property="IsSelected" Value="True">
+       <Setter TargetName="Choice" Property="Background" Value="#E2F5EF"/>
+       <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+       <Setter Property="Foreground" Value="#046F60"/><Setter Property="FontWeight" Value="DemiBold"/>
+      </Trigger>
      </ControlTemplate.Triggers>
     </ControlTemplate>
    </Setter.Value></Setter>
@@ -110,7 +184,12 @@
   <Border DockPanel.Dock="Top" CornerRadius="14" BorderBrush="#DDE5E9" BorderThickness="1" Background="White" Margin="24,18,24,0" Padding="20,12,20,16">
    <StackPanel>
     <DockPanel Margin="0,0,0,11">
-     <Button DockPanel.Dock="Right" Name="Advanced" Content="更多设置  ﹀" Foreground="#087968" FontSize="13" ToolTip="目标地址、SSH 登录端口、规则名称"/>
+     <Button DockPanel.Dock="Right" Name="Advanced" Foreground="#087968" FontSize="13" ToolTip="目标地址、SSH 登录端口、规则名称">
+      <StackPanel Orientation="Horizontal">
+       <TextBlock Name="AdvancedLabel" Text="更多设置"/>
+       <Path Name="AdvancedArrow" Style="{StaticResource Chevron}" Stroke="#087968" Margin="7,0,0,0"/>
+      </StackPanel>
+     </Button>
      <TextBlock Name="Heading" Text="新建转发" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
     </DockPanel>
     <Grid>
@@ -119,7 +198,100 @@
      </Grid.ColumnDefinitions>
      <StackPanel Margin="0,0,14,0">
       <TextBlock Style="{StaticResource Label}" Text="SSH 主机"/>
-      <ComboBox Name="Host" IsEditable="True" IsTextSearchEnabled="False" ToolTip="选择已有 SSH 别名，或输入 user@host"/>
+      <Grid>
+       <Border Name="HostField" Style="{StaticResource Input}" Padding="10,0,4,0">
+        <DockPanel>
+         <Button DockPanel.Dock="Right" Name="HostToggle" Focusable="False" Width="30" Height="28" Padding="9,0"
+                 ToolTip="展开或收起主机列表 (Alt+↓)" AutomationProperties.Name="展开或收起主机列表">
+          <Path Name="HostArrow" Style="{StaticResource Chevron}"/>
+         </Button>
+         <Button DockPanel.Dock="Right" Name="HostClear" Focusable="False" Width="28" Height="28" Padding="9,0"
+                 ToolTip="清空主机" AutomationProperties.Name="清空主机">
+          <Button.Style>
+           <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+             <DataTrigger Binding="{Binding IsMouseOver, ElementName=HostField}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+             <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=Host}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+             <DataTrigger Binding="{Binding Text, ElementName=Host}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+            </Style.Triggers>
+           </Style>
+          </Button.Style>
+          <Path Data="M1 1L10 10 M1 10L10 1" Stroke="#6F8792" StrokeThickness="1.5"/>
+         </Button>
+         <Grid>
+          <TextBlock Text="搜索或输入主机" Foreground="#8399A6" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock">
+             <Setter Property="Visibility" Value="Collapsed"/>
+             <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=Host}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+          <TextBox Name="Host" AutomationProperties.Name="SSH 主机" AutomationProperties.HelpText="搜索 SSH 别名或直接输入 user@host，按上下键选择，回车确认"/>
+         </Grid>
+        </DockPanel>
+       </Border>
+       <Popup Name="HostMenu" PlacementTarget="{Binding ElementName=HostField}" Placement="Bottom" HorizontalOffset="-10"
+              AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+        <Grid>
+        <Grid Width="{Binding ActualWidth,ElementName=HostField}" Margin="10,6,10,12">
+         <Border Style="{StaticResource MenuPanel}" Margin="0"/>
+         <StackPanel Margin="7">
+          <DockPanel Margin="10,5,9,8">
+           <TextBlock DockPanel.Dock="Right" Name="HostCount" Foreground="#708693" FontSize="12"/>
+           <TextBlock Name="HostCaption" Foreground="#587483" FontWeight="DemiBold" FontSize="12"/>
+          </DockPanel>
+          <TextBlock Name="HostEmpty" Margin="10,3,10,9" TextWrapping="Wrap" Foreground="#587483" FontSize="13"/>
+          <ListBox Name="HostList" Focusable="False" MaxHeight="252" KeyboardNavigation.TabNavigation="None">
+           <ListBox.Template>
+            <ControlTemplate TargetType="ListBox">
+             <ScrollViewer Style="{StaticResource SlimScroll}" CanContentScroll="True"><ItemsPresenter/></ScrollViewer>
+            </ControlTemplate>
+           </ListBox.Template>
+           <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+             <Setter Property="Focusable" Value="False"/>
+             <Setter Property="Template"><Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem">
+               <Button Height="36" Focusable="False" Padding="10,0" Foreground="#234353" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" ToolTipService.InitialShowDelay="850">
+                <Button.Template>
+                 <ControlTemplate TargetType="Button">
+                  <Border Name="Row" CornerRadius="7" Background="Transparent" Padding="{TemplateBinding Padding}">
+                   <DockPanel VerticalAlignment="Center">
+                    <Path Name="Server" DockPanel.Dock="Left" Margin="0,0,10,0" Stroke="#7993A0" StrokeThickness="1.35" StrokeLineJoin="Round"
+                          Data="M3 1H15Q17 1 17 3V12Q17 14 15 14H3Q1 14 1 12V3Q1 1 3 1Z M4 5L7 7.5L4 10 M9 10H13" VerticalAlignment="Center"/>
+                    <Path Name="Tick" DockPanel.Dock="Right" Data="M1 6L5 10 13 2" Stroke="#087D6E" StrokeThickness="1.8"
+                          VerticalAlignment="Center" Margin="7,0,0,0" Visibility="Collapsed"/>
+                    <TextBlock Text="{Binding Name}" FontFamily="Segoe UI" TextTrimming="CharacterEllipsis" FontSize="14"/>
+                   </DockPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                   <DataTrigger Binding="{Binding Current}" Value="True">
+                    <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Server" Property="Stroke" Value="#087D6E"/>
+                    <Setter Property="Foreground" Value="#046F60"/><Setter Property="FontWeight" Value="DemiBold"/>
+                   </DataTrigger>
+                   <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#EFF5F6"/></Trigger>
+                   <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="#E2F5EF"/>
+                    <Setter TargetName="Server" Property="Stroke" Value="#087D6E"/>
+                   </DataTrigger>
+                   <Trigger Property="IsPressed" Value="True"><Setter TargetName="Row" Property="Background" Value="#CBECE4"/></Trigger>
+                  </ControlTemplate.Triggers>
+                 </ControlTemplate>
+                </Button.Template>
+               </Button>
+              </ControlTemplate>
+             </Setter.Value></Setter>
+            </Style>
+           </ListBox.ItemContainerStyle>
+          </ListBox>
+         </StackPanel>
+        </Grid>
+        </Grid>
+       </Popup>
+      </Grid>
      </StackPanel>
      <StackPanel Grid.Column="1" Margin="0,0,14,0">
       <TextBlock Style="{StaticResource Label}" Text="目标端口"/>
@@ -137,7 +309,7 @@
      </StackPanel>
      <StackPanel Grid.Column="3">
       <TextBlock Style="{StaticResource Label}" Text="访问方式"/>
-      <ComboBox Name="Protocol" ToolTip="HTTP 和 HTTPS 可打开浏览器，其他 TCP 服务请用对应客户端"/>
+      <ComboBox Name="Protocol" AutomationProperties.Name="访问方式" ToolTip="HTTP 和 HTTPS 可打开浏览器，其他 TCP 服务请用对应客户端"/>
      </StackPanel>
     </Grid>
     <Grid Name="Extra" Visibility="Collapsed" Margin="0,16,0,0">
@@ -161,9 +333,9 @@
      </StackPanel>
     </Grid>
     <DockPanel Margin="0,18,0,0">
-     <Button DockPanel.Dock="Right" Name="Start" Content="保存并启动" Background="#087D6E" Foreground="White" Padding="17,0" Height="36"/>
+     <Button DockPanel.Dock="Right" Name="Start" ToolTip="保存并启动 (Ctrl+Enter)" Content="保存并启动" Background="#087D6E" Foreground="White" Padding="17,0" Height="36"/>
      <Button DockPanel.Dock="Right" Name="Save" Content="仅保存" Background="#EDF3F5" Margin="0,0,10,0" Height="36" Padding="14,0"/>
-     <Button DockPanel.Dock="Right" Name="Cancel" Content="取消编辑" Visibility="Collapsed" Margin="0,0,6,0" FontSize="12"/>
+     <Button DockPanel.Dock="Right" Name="Cancel" ToolTip="取消编辑 (Esc)" Content="取消编辑" Visibility="Collapsed" Margin="0,0,6,0" FontSize="12"/>
      <TextBlock Name="Preview" FontSize="12" Foreground="#526C7C" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,7,0"/>
     </DockPanel>
    </StackPanel>
@@ -181,15 +353,15 @@
     <TextBlock Text="还没有保存的转发" FontWeight="DemiBold" FontSize="15" Margin="0,11,0,6" HorizontalAlignment="Center"/>
     <TextBlock Text="选择 SSH 主机并填写目标端口，即可创建第一条转发。" Foreground="#628091" FontSize="13"/>
    </StackPanel>
-   <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <ScrollViewer Style="{StaticResource SlimScroll}">
     <ItemsControl Name="Rows" Margin="0,0,5,0">
      <ItemsControl.ItemTemplate>
       <DataTemplate>
        <Border CornerRadius="11" Background="White" BorderBrush="#DCE5EA" BorderThickness="1" Margin="0,0,0,9" Padding="15,12,12,12">
         <DockPanel>
          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Tag="copy" Content="复制地址" FontSize="13"/>
-          <Button Tag="open" Content="打开" IsEnabled="{Binding Web}" FontSize="13" ToolTip="监听后可打开 HTTP 或 HTTPS 地址"/>
+          <Button Tag="copy" Content="复制地址" FontSize="13" MinWidth="76" ToolTip="{Binding Rule.Access}"/>
+          <Button Tag="open" Content="打开" IsEnabled="{Binding Web}" FontSize="13" ToolTipService.ShowOnDisabled="True" ToolTip="监听后可打开 HTTP 或 HTTPS 地址"/>
           <Button Tag="toggle" Content="{Binding Action}" Foreground="#087467" Background="#E0F3EE" Margin="6,0,2,0" MinWidth="61"/>
           <Button Tag="edit" Content="编辑" FontSize="13"/>
           <Button Tag="delete" Content="删除" FontSize="13" Foreground="#AB4246"/>

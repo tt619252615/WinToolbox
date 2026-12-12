@@ -21,11 +21,16 @@ public sealed class ForwardWindow
 {
     public readonly Window Window;
     private readonly string path;
-    private readonly ComboBox host, protocol;
+    private readonly ComboBox protocol;
+    private readonly HostPicker picker;
+    private readonly TextBox host;
     private readonly TextBox remote,local,destination,loginPort,title;
     private readonly ObservableCollection<Tunnel> tunnels=new ObservableCollection<Tunnel>();
     private readonly DispatcherTimer timer=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(450) };
     private Tunnel editing;
+    private Button copied;
+    private DateTime copiedUntil;
+    private string footer;
     private bool manual,setting;
     private T Get<T>(string name) where T:class { return (T)Window.FindName(name); }
     private Button Btn(string name) { return Get<Button>(name); }
@@ -77,16 +82,14 @@ public sealed class ForwardWindow
         path=statePath;
         using (var stream=typeof(ForwardWindow).Assembly.GetManifestResourceStream("Main.xaml"))
             Window=(Window)XamlReader.Load(stream);
-        host=Get<ComboBox>("Host");
+        host=Field("Host");
         protocol=Get<ComboBox>("Protocol");
         remote=Field("Remote");
         local=Field("Local");
         destination=Field("Destination");
         loginPort=Field("LoginPort");
         title=Field("TitleBox");
-        var aliases=RuleStore.Aliases(configPath);
-        host.ItemsSource=aliases;
-        host.Text=aliases.FirstOrDefault(x=>String.Equals(x,"thor",StringComparison.OrdinalIgnoreCase))??"";
+        picker=new HostPicker(Window,RuleStore.Aliases(configPath));
         protocol.ItemsSource=new[]{"HTTP","HTTPS","TCP"};
         protocol.SelectedIndex=0;
         foreach (var rule in RuleStore.Read(path)) tunnels.Add(new Tunnel(rule));
@@ -102,6 +105,7 @@ public sealed class ForwardWindow
         local.TextChanged+=delegate { if (!setting) { manual=local.Text.Length>0; Preview(); } };
         local.LostKeyboardFocus+=delegate { if (!setting && !manual) Suggest(); };
         loginPort.TextChanged+=delegate { Preview(); };
+        protocol.PreviewMouseWheel+=delegate(object sender,MouseWheelEventArgs e) { if (!protocol.IsDropDownOpen) e.Handled=true; };
         protocol.SelectionChanged+=delegate { Preview(); };
         Btn("Dismiss").Click+=delegate { Dismiss(); };
         Btn("Secondary").Click+=delegate { FinishDialog(secondaryAction); };
@@ -112,13 +116,20 @@ public sealed class ForwardWindow
                 if (e.Key==Key.Escape) { Dismiss(); e.Handled=true; }
                 return;
             }
-            if (e.Key==Key.Escape && editing!=null && !host.IsDropDownOpen && !protocol.IsDropDownOpen)
+            if (e.Key==Key.Escape && editing!=null && !picker.IsOpen && !protocol.IsDropDownOpen)
             { Reset(); e.Handled=true; }
             if (e.Key==Key.Enter && (Keyboard.Modifiers==ModifierKeys.Control || remote.IsKeyboardFocused || local.IsKeyboardFocused)
-                && !host.IsDropDownOpen && !protocol.IsDropDownOpen)
+                && !picker.IsOpen && !protocol.IsDropDownOpen)
             { Safe(()=>Save(true)); e.Handled=true; }
         };
+        footer=Label("Footer").Text;
         timer.Tick+=delegate {
+            if (copied!=null && DateTime.UtcNow>=copiedUntil)
+            {
+                copied.Content="复制地址";
+                copied=null;
+                Label("Footer").Text=footer;
+            }
             foreach (var t in tunnels.Where(x=>x.Running)) t.Poll();
             Summary();
         };
@@ -223,7 +234,8 @@ public sealed class ForwardWindow
     private void Expand(bool open)
     {
         Get<Grid>("Extra").Visibility=open?Visibility.Visible:Visibility.Collapsed;
-        Btn("Advanced").Content=open?"收起设置  ∧":"更多设置  ﹀";
+        Label("AdvancedLabel").Text=open?"收起设置":"更多设置";
+        Get<FrameworkElement>("AdvancedArrow").RenderTransform=open?new RotateTransform(180):null;
     }
     private void Suggest()
     {
@@ -351,6 +363,10 @@ public sealed class ForwardWindow
             {
                 case "copy":
                     Clipboard.SetText(t.Rule.Access);
+                    if (copied!=null) copied.Content="复制地址";
+                    copied=b;
+                    copied.Content="已复制";
+                    copiedUntil=DateTime.UtcNow.AddSeconds(2);
                     Label("Footer").Text="已复制  "+t.Rule.Access+"    ·    最小化可保持连接。";
                     break;
                 case "open":

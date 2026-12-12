@@ -35,7 +35,17 @@ try {
     $local=$window.FindName('Local')
     $rows=$window.FindName('Rows')
     Draw-Preview $null
-    Assert-Forward ($hostBox.Items.Count -eq 2 -and $hostBox.Text -eq 'thor') 'SSH aliases'
+    Assert-Forward ([RuleStore]::Aliases($config).Length -eq 2 -and $hostBox.Text -eq 'thor') 'SSH aliases'
+    $names=[string[]]@('edge-lab','lab-box','thor','thor-dev','zen')
+    $matchesByName=[HostPicker]::Matches($names,'dev@LAB',$true)
+    Assert-Forward ($matchesByName.Count -eq 2 -and $matchesByName[0].Name -ceq 'dev@lab-box' -and
+        $matchesByName[1].Name -ceq 'dev@edge-lab') 'alias ranking and user prefix'
+    $allHosts=[HostPicker]::Matches($names,'thor',$false)
+    Assert-Forward ($allHosts.Count -eq 5 -and $allHosts[2].Current -and !$allHosts[3].Current) 'browse all with exact selection'
+    $reopened=[HostPicker]::Matches($names,'dev@thor',$false)
+    Assert-Forward ($reopened.Count -eq 5 -and $reopened[2].Current -and $reopened[1].Name -ceq 'dev@lab-box') 'reopening list keeps username'
+    Assert-Forward ([HostPicker]::Matches($names,'dev@other.example',$true).Count -eq 0) 'custom address not replaced'
+    Assert-Forward ([HostPicker]::Matches($names,'',$true).Count -eq 5) 'clear search restores all hosts'
     foreach ($pair in @(@(1,11),@(80,180),@(443,1443),@(3000,13000),@(8080,18080),@(9999,19999),@(10000,10000),@(17777,17777),@(65535,65535))) {
         $remote.Text=[string]$pair[0]
         Assert-Forward ($local.Text -eq [string]$pair[1]) "default port $($pair[0])"

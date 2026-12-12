@@ -49,7 +49,9 @@ cd WinToolbox
 
 ### SSH 端口转发
 
-从工具箱打开「SSH 端口转发」，在下拉框中选 %USERPROFILE%\.ssh\config 里的主机别名，或输入 user@host。下拉列表只读取主配置文件中明确列出的 Host，其他别名也可直接键入。首次使用请先在终端核对主机指纹，并配置好密钥或 ssh-agent 免交互登录。
+从工具箱打开「SSH 端口转发」。首次使用请先在终端核对主机指纹，并配置好密钥或 ssh-agent 免交互登录。
+
+在「SSH 主机」中输入关键词即可筛选 `%USERPROFILE%\.ssh\config` 主文件中明确列出的 `Host` 别名。按 ↑ 或 ↓ 浏览，Enter 确认，Esc 收起。输入 `dev@` 后再选择主机，会保留用户名。列表里找不到的主机也可以直接输入别名、IP 或 `user@host`。
 
 1. 输入目标端口。本机端口默认在前面加 1，例如 3000 变成 13000。五位数端口加前缀会超过 65535，改用原端口。手动修改后点击「重算」可以恢复自动计算。
 2. 默认转发 SSH 主机自己的 127.0.0.1。若服务位于另一台机器，在「更多设置」中填写从 SSH 主机可达的目标地址。可以选填 SSH 登录端口和名称，留空时沿用 SSH 配置和自动名称。
@@ -60,13 +62,19 @@ cd WinToolbox
 | thor | 默认 | 3000 | http://127.0.0.1:13000 |
 | dev@lab-box | app.internal | 8080 | http://127.0.0.1:18080 |
 
-多条规则可以同时运行，需使用不同的本机端口。SSH 服务器必须允许 TCP 转发。规则保存在 %LOCALAPPDATA%\WinToolbox\forwards.json，不保存密码或私钥。最小化窗口会保留连接，退出会停止本工具启动的转发，下次打开需手动启动。Cage 的临时入口和独立浏览器继续使用「Thor Cage」。
+**本机端口不可用时**，工具会检查端口是否已有程序监听，或是否落在 Windows 的 TCP 排除范围内。即使没有进程监听，系统也可能拒绝绑定。点「换用并启动」可改用经过试绑的本机端口，目标地址和目标端口保持不变。也可以点「手动修改」，或按 Esc 保留原规则。
+
+多条规则可以同时运行，需使用不同的本机端口。SSH 服务器必须允许 TCP 转发。规则保存在 `%LOCALAPPDATA%\WinToolbox\forwards.json`，不保存密码或私钥。最小化窗口会保留连接，退出会停止本工具启动的转发，下次打开需手动启动。Cage 的临时入口和独立浏览器继续使用「Thor Cage」。
 
 [查看目标地址和 SSH 登录端口的设置示例](docs/ssh-forward.advanced.png)
 
 ![使用示例数据的 SSH 转发窗口](docs/ssh-forward.png)
 
-离线测试可执行 **powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tests\ssh-forward.ps1**。
+构建后可运行以下离线测试，覆盖主机筛选、端口计算、规则保存和端口冲突提示。
+
+```powershell
+powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tests\ssh-forward.ps1
+```
 
 ### 网络切换
 
