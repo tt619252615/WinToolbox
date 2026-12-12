@@ -1,0 +1,88 @@
+name: Sign iPhone notification shortcut
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - .github/workflows/sign-notify.yml
+
+permissions: {}
+
+jobs:
+  sign:
+    runs-on: macos-15
+    timeout-minutes: 6
+    steps:
+      - name: Build generic fixed notification
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          import uuid
+
+          # Generic import template. Never put an endpoint, API credential or device data in CI.
+          actions = []
+          def action(kind, name, **params):
+              uid = str(uuid.uuid4()).upper()
+              params.update(UUID=uid, CustomOutputName=name)
+              actions.append(dict(WFWorkflowActionIdentifier="is.workflow.actions."+kind,
+                                  WFWorkflowActionParameters=params))
+              return dict(Type="ActionOutput", OutputUUID=uid, OutputName=name)
+
+          def ref(item):
+              return dict(WFSerializationType="WFTextTokenAttachment", Value=item)
+
+          def text(prefix, item=None, suffix=""):
+              parts = {}
+              if item is not None:
+                  parts["{%d, 1}" % len(prefix)] = item
+              return dict(WFSerializationType="WFTextTokenString",
+                          Value=dict(string=prefix+("\ufffc" if parts else "")+suffix,
+                                     attachmentsByRange=parts))
+
+          def dictionary(*items):
+              return dict(WFSerializationType="WFDictionaryFieldValue",
+                          Value=dict(WFDictionaryFieldValueItems=list(items)))
+
+          config = action("gettext", "提醒配置", WFTextActionText="")
+          fields = action("text.split", "配置项", WFTextInput=text("", config),
+                          WFTextSeparator="Custom", WFTextCustomSeparator="|")
+          host = action("getitemfromlist", "接收主机", WFInput=ref(fields), WFItemSpecifier="First Item")
+          key = action("getitemfromlist", "提醒凭据", WFInput=ref(fields), WFItemSpecifier="Last Item")
+          header = dict(WFItemType=0, WFKey=text("Authorization"), WFValue=text("Bearer ", key))
+          action("downloadurl", "发送结果", WFURL=text("https://", host, "/v1/notify"),
+                 WFHTTPMethod="POST", WFHTTPHeaders=dictionary(header),
+                 WFHTTPBodyType="JSON", WFJSONValues=dictionary())
+
+          shortcut = dict(
+              WFWorkflowName="通知电脑",
+              WFWorkflowClientVersion="2605.0.5",
+              WFWorkflowMinimumClientVersion=900,
+              WFWorkflowMinimumClientVersionString="900",
+              WFWorkflowTypes=[],
+              WFWorkflowInputContentItemClasses=[],
+              WFWorkflowOutputContentItemClasses=[],
+              WFWorkflowHasShortcutInputVariables=False,
+              WFWorkflowHasOutputFallback=False,
+              WFWorkflowIcon=dict(WFWorkflowIconStartColor=4292093695, WFWorkflowIconGlyphNumber=61440),
+              WFWorkflowImportQuestions=[dict(ActionIndex=0, Category="Parameter",
+                  ParameterKey="WFTextActionText", DefaultValue="",
+                  Text="粘贴 WinToolbox 提醒模板生成的 iPhone 配置串。仅使用自己电脑生成的配置。")],
+              WFWorkflowActions=actions,
+          )
+          with open("template.shortcut", "wb") as out:
+              plistlib.dump(shortcut, out, fmt=plistlib.FMT_BINARY, sort_keys=False)
+          PY
+          /usr/bin/plutil -lint template.shortcut
+      - name: Sign for import with Apple Shortcuts
+        shell: bash
+        run: |
+          /usr/bin/shortcuts sign --mode anyone --input template.shortcut --output '通知电脑.shortcut'
+          test "$(head -c 4 '通知电脑.shortcut')" = AEA1
+          shasum -a 256 '通知电脑.shortcut'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: WinToolbox-Notify
+          path: 通知电脑.shortcut
+          if-no-files-found: error
+          retention-days: 14
