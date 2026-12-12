@@ -1,10 +1,11 @@
-name: Sign iPhone notification shortcut
+name: Sign and verify iPhone fixed notifications
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - .github/workflows/sign-notify.yml
+    inputs:
+      signed_template:
+        description: "Optional base64 of the already-signed public template. Leave blank to sign the generic template via HubSign. No personal data."
+        type: string
+        required: false
 
 permissions: {}
 
@@ -13,17 +14,21 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 6
     steps:
-      - name: Build generic fixed notification
+      - name: Build public template without user input
         shell: bash
         run: |
           python3 - <<'PY'
           import plistlib
-          import uuid
+          ids = iter([
+              "28173510-4F58-41B1-A06E-988A127424D9", "5026043B-460E-4966-8EC0-BCC249015F0D",
+              "77128818-ECA3-4234-94BF-531C2AA5C361", "80E41544-B5BF-4D30-B94C-DA5BE49AC364",
+              "BCB09454-2B3E-4470-B743-A69D5E400EA0",
+          ])
 
           # Generic import template. Never put an endpoint, API credential or device data in CI.
           actions = []
           def action(kind, name, **params):
-              uid = str(uuid.uuid4()).upper()
+              uid = next(ids)
               params.update(UUID=uid, CustomOutputName=name)
               actions.append(dict(WFWorkflowActionIdentifier="is.workflow.actions."+kind,
                                   WFWorkflowActionParameters=params))
@@ -73,12 +78,62 @@ jobs:
           with open("template.shortcut", "wb") as out:
               plistlib.dump(shortcut, out, fmt=plistlib.FMT_BINARY, sort_keys=False)
           PY
-          /usr/bin/plutil -lint template.shortcut
-      - name: Sign for import with Apple Shortcuts
+          plutil -lint template.shortcut
+      - name: Receive signed template or sign via HubSign
+        shell: bash
+        env:
+          SIGNED_TEMPLATE: ${{ inputs.signed_template }}
+        run: |
+          python3 - <<'PY'
+          import os, base64, json, plistlib, urllib.request
+          from pathlib import Path
+          supplied=os.getenv("SIGNED_TEMPLATE")
+          if supplied:
+              data=base64.b64decode(supplied,validate=True)
+          else:
+              template=plistlib.loads(Path("template.shortcut").read_bytes())
+              xml=plistlib.dumps(template,fmt=plistlib.FMT_XML,sort_keys=False).decode()
+              payload=json.dumps(dict(shortcutName="WinToolbox Notify",shortcut=xml)).encode()
+              req=urllib.request.Request("https://hubsign.routinehub.services/sign",payload,{"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=60) as result:
+                  data=result.read(100001)
+          if len(data)>100000 or data[:8]!=b"AEA1"+bytes(4):
+              raise SystemExit("Not a signed shortcut")
+          Path("received.shortcut").write_bytes(data)
+          PY
+      - name: Verify the Apple archive signature and compare the workflow
         shell: bash
         run: |
-          /usr/bin/shortcuts sign --mode anyone --input template.shortcut --output '通知电脑.shortcut'
-          test "$(head -c 4 '通知电脑.shortcut')" = AEA1
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, plistlib, struct
+          from pathlib import Path
+          b=Path("received.shortcut").read_bytes()
+          meta=plistlib.loads(b[12:12+struct.unpack_from("<I",b,8)[0]])
+          leaf,intermediate,root=meta["SigningCertificateChain"]
+          assert hashlib.sha256(root).hexdigest()=="63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179"
+          for name,cert in zip(("leaf","intermediate","root"),(leaf,intermediate,root)):
+              Path(name+".der").write_bytes(cert)
+          PY
+          for c in leaf intermediate root; do openssl x509 -inform DER -in "$c.der" -out "$c.pem"; done
+          openssl verify -CAfile root.pem -untrusted intermediate.pem leaf.pem
+          openssl x509 -in leaf.pem -pubkey -noout | openssl pkey -pubin -outform der | tail -c 65 > key.bin
+          aea decrypt -i received.shortcut -o signed.aa -sign-pub key.bin
+          mkdir decoded
+          aa extract -i signed.aa -d decoded
+          python3 - <<'PY'
+          import plistlib, pathlib
+          file=pathlib.Path
+          original=plistlib.loads(file("template.shortcut").read_bytes())
+          items=list(file("decoded").rglob("*.wflow"))
+          assert len(items)==1
+          result=plistlib.loads(items[0].read_bytes())
+          if original!=result:
+              print("Different keys:",[k for k in set(result)|set(original) if result.get(k)!=original.get(k)])
+              raise SystemExit("Signed contents differ")
+          print("Signed contents match the public template exactly.")
+          PY
+          mv received.shortcut '通知电脑.shortcut'
           shasum -a 256 '通知电脑.shortcut'
       - uses: actions/upload-artifact@v7
         with:
