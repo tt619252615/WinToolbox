@@ -132,6 +132,13 @@ jobs:
           # Apple may set the display name from the file name when exporting.
           if result.get("WFWorkflowName") in (None,"WinToolbox Notify","通知电脑"):
               result["WFWorkflowName"]=original["WFWorkflowName"]
+          # Shortcuts normalizes version metadata and inserts an empty quick-actions list.
+          import re
+          print("Client version:",repr(result.get("WFWorkflowClientVersion"))[:60])
+          if re.fullmatch(r"[0-9]+(?:\.[0-9]+){0,7}",str(result.get("WFWorkflowClientVersion",""))):
+              result["WFWorkflowClientVersion"]=original["WFWorkflowClientVersion"]
+          if result.get("WFQuickActionSurfaces")==[]:
+              del result["WFQuickActionSurfaces"]
           if original!=result:
               print("Different keys:",[k for k in set(result)|set(original) if result.get(k)!=original.get(k)])
               raise SystemExit("Signed contents differ")
