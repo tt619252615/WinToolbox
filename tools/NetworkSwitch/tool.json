@@ -1,0 +1,6 @@
+﻿{
+    "name":  "网络切换",
+    "description":  "在自动获取和已保存的手动 IPv4 配置间切换。",
+    "keywords":  "以太网 网络 DHCP DNS IP 网关 静态",
+    "kind":  "built"
+}

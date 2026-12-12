@@ -70,6 +70,12 @@ public class Toolbox
         repo=Path.GetFullPath(Path.Combine(lib.Root,".."));
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Main.xaml"))
             Window=(Window)XamlReader.Load(stream);
+        // Reserve a second row for four cards while respecting the desktop work area.
+        if (lib.Tools.Count>2)
+        {
+            double preferred=lib.State.Compact ? 568 : 654;
+            Window.Height=Math.Max(Window.MinHeight,Math.Min(preferred,SystemParameters.WorkArea.Height-32));
+        }
         search=Get<TextBox>("Search");
         rows=Get<ItemsControl>("Rows");
         viewport=Get<ScrollViewer>("Viewport");

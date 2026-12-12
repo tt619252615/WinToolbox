@@ -148,13 +148,14 @@ public class Library
             State.Recent.TryGetValue(t.Id, out ticks);
             t.LastUsed = ticks;
             t.Check();
-            string icon = t.Kind == "external" ? Path.Combine(Root,"tools",t.Id,"app.ico") : "";
+            string icon = t.Kind != "local" ? Path.Combine(Root,"tools",t.Id,"app.ico") : "";
             try
             {
                 if (File.Exists(icon))
                 {
                     using (var file = File.OpenRead(icon))
-                        t.Icon = BitmapFrame.Create(file, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                        t.Icon = BitmapDecoder.Create(file, BitmapCreateOptions.None, BitmapCacheOption.OnLoad)
+                            .Frames.OrderByDescending(frame => frame.PixelWidth).First();
                 }
                 else
                 {

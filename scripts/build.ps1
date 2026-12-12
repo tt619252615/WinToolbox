@@ -33,7 +33,7 @@ foreach ($folder in (Get-ChildItem -LiteralPath "$root\tools" -Directory | Sort-
     if ($manifest.kind -eq 'built' -and (!$Tool -or $Tool -eq $id -or !(Test-Path -LiteralPath "$dest\$id.exe"))) {
         Build-Executable $src "$dest\$id.exe" @()
     }
-    if ($manifest.kind -eq 'external' -and (Test-Path -LiteralPath "$src\app.ico")) { Copy-Item -LiteralPath "$src\app.ico" -Destination $dest -Force }
+    if (Test-Path -LiteralPath "$src\app.ico") { Copy-Item -LiteralPath "$src\app.ico" -Destination $dest -Force }
     if (Test-Path -LiteralPath "$src\settings.local.json") {
         Get-Content -LiteralPath "$src\settings.local.json" -Encoding UTF8 -Raw | ConvertFrom-Json | Out-Null
         Copy-Item -LiteralPath "$src\settings.local.json" -Destination $dest -Force

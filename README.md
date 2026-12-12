@@ -4,7 +4,7 @@
 
 [快速开发与 Agent 指引](AGENTS.md) · [列表视图](docs/list.png) · [工具目录](tools)
 
-![WinToolbox 卡片视图，展示已配置的两个工具](docs/preview.png)
+![WinToolbox 卡片视图，展示已配置的四个工具](docs/preview.png)
 
 ## 本地运行
 
@@ -16,7 +16,7 @@ cd WinToolbox
 .\build.cmd -Open
 ```
 
-之后双击 `dist\WinToolbox.exe`，或为它创建快捷方式。保留旁边的 `catalog.json` 和 `tools\`。首次构建不含个人配置，以下两个示例入口需要各自的运行环境。
+之后双击 `dist\WinToolbox.exe`，或为它创建快捷方式。保留旁边的 `catalog.json` 和 `tools\`。首次构建不含个人配置，以下示例入口需要各自的运行环境。
 
 - **添加工具** 选择可信的本机 EXE。工具箱只记录路径，移除条目会保留原文件。
 - **查找和启动** 按 Ctrl + K 搜索，回车启动第一项，Esc 清空搜索。点图钉置顶，右上角切换卡片或列表，选择会自动保存。
@@ -46,6 +46,32 @@ cd WinToolbox
 使用 AI 编程助手时，可以直接告诉它「先读根目录 AGENTS.md，创建名为文本助手的工具，去除每行前后空格，保留空行。实现后运行测试并告诉我生成的 EXE 路径。」
 
 ## 随仓库提供的入口
+
+### 网络切换
+
+用于单张网卡、一个静态 IPv4 地址、一个默认网关和一个 DNS 的场景。先在当前手动网络下核对信息。
+
+~~~powershell
+Get-NetAdapter | Format-List Name, InterfaceGuid
+Get-NetIPConfiguration
+Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0'
+~~~
+
+按 [网络配置示例](tools/NetworkSwitch/settings.example.json) 创建同目录的 settings.local.json，再运行 **.\tool.cmd build NetworkSwitch**。网卡以 GUID 识别。切换前对照两列信息，点击后确认并按需允许 Windows 提权。仅修改指定网卡的 IPv4 和 DNS。原有静态信息与保存值不符、存在多个 IPv4 地址或网关等情况会停止操作。
+
+切换可能断开远程连接，请在本机操作。命令执行后等待 DHCP 最多 30 秒，检查地址、网关和 DNS，失败时尝试恢复原模式。网络环境、系统权限或进程中断会影响恢复，工具不会测试外网连通性。请自行保留原配置。
+
+### 启动 frpc
+
+用 [本地路径示例](tools/FrpcStart/settings.example.json) 配置已有的 python.exe 和 run_frpc.py，再运行 **.\tool.cmd build FrpcStart**。脚本目录需要已有 frpc.exe 和 frpc.ini。仓库不分发客户端、脚本或隧道配置。
+
+直接打开 FrpcStart.exe 可随时手动启动，检测到同一路径的 frpc 进程时跳过。仅确认进程启动，远端连接状态请查看原脚本日志。给 Windows 登录任务使用的参数为 **--on-logon**，启动器读取本机时间，严格早于 09:10 才执行。该开关不会停止已运行的客户端。构建脚本不会自动注册或修改计划任务。若计划任务使用独立部署的副本，更新时需同步其 EXE 和 settings.local.json。
+
+两款工具支持 **--check** 只读自检。运行以下离线测试可以验证时间边界、模拟重复启动和 IPv4 命令生成，不会修改网络或连接真实 frpc 服务。
+
+~~~powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\launcher-tools.ps1
+~~~
 
 ### Thor Cage
 

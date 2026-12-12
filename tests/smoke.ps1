@@ -39,14 +39,15 @@ try {
         Assert-Toolbox (($items.Tag -join ',') -eq $case.Actions -and !($items | Where-Object { !$_.Icon })) "menu for $($case.Kind) (exists=$($case.Exists))"
     }
     $view = $app.Window.Content
-    $size = [Windows.Size]::new(836,429)
+    $height = [int]($app.Window.Height-39)
+    $size = [Windows.Size]::new(836,$height)
     $view.Measure($size)
     $view.Arrange([Windows.Rect]::new($size))
     $view.UpdateLayout()
     $rows = $app.Window.FindName('Rows')
     Assert-Toolbox ($rows.Items.Count -eq $lib.Tools.Count) 'rendered tool list'
     if ($Preview) {
-        $img = [Windows.Media.Imaging.RenderTargetBitmap]::new(836,429,96,96,[Windows.Media.PixelFormats]::Pbgra32)
+        $img = [Windows.Media.Imaging.RenderTargetBitmap]::new(836,$height,96,96,[Windows.Media.PixelFormats]::Pbgra32)
         $img.Render($view)
         $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
         $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($img))
@@ -65,7 +66,7 @@ try {
     $view.UpdateLayout()
     Assert-Toolbox ($lib.State.Compact -and $rows.ItemTemplate -eq $app.Window.Resources['Compact']) 'list layout'
     if ($Preview) {
-        $img = [Windows.Media.Imaging.RenderTargetBitmap]::new(836,429,96,96,[Windows.Media.PixelFormats]::Pbgra32)
+        $img = [Windows.Media.Imaging.RenderTargetBitmap]::new(836,$height,96,96,[Windows.Media.PixelFormats]::Pbgra32)
         $img.Render($view)
         $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
         $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($img))

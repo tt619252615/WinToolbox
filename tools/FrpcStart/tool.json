@@ -1,0 +1,6 @@
+﻿{
+    "name":  "启动 frpc",
+    "description":  "手动启动已有的 frpc 客户端，运行中自动跳过。",
+    "keywords":  "frpc 启动 客户端 远程 frp",
+    "kind":  "built"
+}
