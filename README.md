@@ -4,7 +4,7 @@
 
 [快速开发与 Agent 指引](AGENTS.md) · [列表视图](docs/list.png) · [工具目录](tools)
 
-![WinToolbox 卡片视图，展示已配置的四个工具](docs/preview.png)
+![WinToolbox 卡片视图，展示工具箱中的部分工具](docs/preview.png)
 
 ## 本地运行
 
@@ -46,6 +46,27 @@ cd WinToolbox
 使用 AI 编程助手时，可以直接告诉它「先读根目录 AGENTS.md，创建名为文本助手的工具，去除每行前后空格，保留空行。实现后运行测试并告诉我生成的 EXE 路径。」
 
 ## 随仓库提供的入口
+
+### SSH 端口转发
+
+从工具箱打开「SSH 端口转发」，在下拉框中选 %USERPROFILE%\.ssh\config 里的主机别名，或输入 user@host。下拉列表只读取主配置文件中明确列出的 Host，其他别名也可直接键入。首次使用请先在终端核对主机指纹，并配置好密钥或 ssh-agent 免交互登录。
+
+1. 输入目标端口。本机端口默认在前面加 1，例如 3000 变成 13000。五位数端口加前缀会超过 65535，改用原端口。手动修改后点击「重算」可以恢复自动计算。
+2. 默认转发 SSH 主机自己的 127.0.0.1。若服务位于另一台机器，在「更多设置」中填写从 SSH 主机可达的目标地址。可以选填 SSH 登录端口和名称，留空时沿用 SSH 配置和自动名称。
+3. 点「保存并启动」，出现「监听中」后点「打开」或「复制地址」。HTTP 和 HTTPS 决定浏览器地址格式，普通 TCP 服务使用相应客户端连接。监听中表示本机 SSH 进程已绑定端口，目标应用是否可达需要实际访问确认。
+
+| SSH 主机 | 目标地址 | 目标端口 | 本机访问 |
+| --- | --- | --- | --- |
+| thor | 默认 | 3000 | http://127.0.0.1:13000 |
+| dev@lab-box | app.internal | 8080 | http://127.0.0.1:18080 |
+
+多条规则可以同时运行，需使用不同的本机端口。SSH 服务器必须允许 TCP 转发。规则保存在 %LOCALAPPDATA%\WinToolbox\forwards.json，不保存密码或私钥。最小化窗口会保留连接，退出会停止本工具启动的转发，下次打开需手动启动。Cage 的临时入口和独立浏览器继续使用「Thor Cage」。
+
+[查看目标地址和 SSH 登录端口的设置示例](docs/ssh-forward.advanced.png)
+
+![使用示例数据的 SSH 转发窗口](docs/ssh-forward.png)
+
+离线测试可执行 **powershell.exe -NoProfile -STA -ExecutionPolicy RemoteSigned -File .\tests\ssh-forward.ps1**。
 
 ### 网络切换
 

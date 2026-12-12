@@ -1,0 +1,6 @@
+﻿{
+    "name":  "SSH 端口转发",
+    "description":  "把远程 TCP 服务映射到本机，集中管理多条转发。",
+    "keywords":  "thor ssh 隧道 端口映射 本地转发 port forward",
+    "kind":  "built"
+}

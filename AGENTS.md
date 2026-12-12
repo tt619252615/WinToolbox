@@ -37,7 +37,7 @@ git status --short
 
 **清单字段** 包括 `name`、`description`、`keywords` 和 `kind`。仅当需要检查本机回环监听状态、复用已有进程时设置整数 `port`。工具箱不会替工具注册自启任务。
 
-**编译范围** 为工具目录顶层的 `*.cs`。默认引用见 [build.ps1](scripts/build.ps1)。相对资源使用程序目录定位。如需配置，在源目录放无敏感信息的 `settings.example.json` 和被 Git 忽略的 `settings.local.json`。后者会复制到输出目录。添加示例配置意味着内置工具要求本机配置存在。
+**编译范围** 为工具目录顶层的 `*.cs`。默认引用见 [build.ps1](scripts/build.ps1)。顶层包含 Main.xaml 时会自动添加 WPF 引用并以 Main.xaml 为名嵌入资源，可参考 [SshForward](tools/SshForward/Program.cs)。相对资源使用程序目录定位。如需配置，在源目录放无敏感信息的 `settings.example.json` 和被 Git 忽略的 `settings.local.json`。后者会复制到输出目录。添加示例配置意味着内置工具要求本机配置存在。
 
 ## 验证边界与公开仓库
 

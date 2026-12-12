@@ -6,6 +6,11 @@ $framework = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $csc = "$framework\csc.exe"
 if (!(Test-Path $csc)) { throw 'Requires Windows x64 and .NET Framework 4.8.' }
 
+function Get-WpfOptions([string]$Xaml) {
+    @("/reference:$framework\WPF\PresentationCore.dll", "/reference:$framework\WPF\PresentationFramework.dll",
+      "/reference:$framework\WPF\WindowsBase.dll", '/reference:System.Xaml.dll', "/resource:$Xaml,Main.xaml")
+}
+
 function Build-Executable([string]$Source, [string]$Exe, [string[]]$Options) {
     $sources = @(Get-ChildItem -LiteralPath $Source -Filter '*.cs' -File | ForEach-Object FullName)
     if (!$sources) { throw "No C# files in $Source" }
@@ -31,7 +36,9 @@ foreach ($folder in (Get-ChildItem -LiteralPath "$root\tools" -Directory | Sort-
     $dest = Join-Path $OutputDir "tools\$id"
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     if ($manifest.kind -eq 'built' -and (!$Tool -or $Tool -eq $id -or !(Test-Path -LiteralPath "$dest\$id.exe"))) {
-        Build-Executable $src "$dest\$id.exe" @()
+        $options = @()
+        if (Test-Path -LiteralPath "$src\Main.xaml") { $options = Get-WpfOptions "$src\Main.xaml" }
+        Build-Executable $src "$dest\$id.exe" $options
     }
     if (Test-Path -LiteralPath "$src\app.ico") { Copy-Item -LiteralPath "$src\app.ico" -Destination $dest -Force }
     if (Test-Path -LiteralPath "$src\settings.local.json") {
@@ -45,10 +52,8 @@ foreach ($folder in (Get-ChildItem -LiteralPath "$root\tools" -Directory | Sort-
 }
 
 if (!$Tool -or !(Test-Path -LiteralPath "$OutputDir\WinToolbox.exe")) {
-    Build-Executable "$root\app" "$OutputDir\WinToolbox.exe" @(
-        "/reference:$framework\WPF\PresentationCore.dll", "/reference:$framework\WPF\PresentationFramework.dll",
-        "/reference:$framework\WPF\WindowsBase.dll", '/reference:System.Xaml.dll', '/reference:Microsoft.VisualBasic.dll', "/resource:$root\app\Main.xaml,Main.xaml"
-    )
+    $wpf = Get-WpfOptions "$root\app\Main.xaml"
+    Build-Executable "$root\app" "$OutputDir\WinToolbox.exe" ($wpf + '/reference:Microsoft.VisualBasic.dll')
 }
 ConvertTo-Json -InputObject $catalog -Depth 4 | Set-Content -LiteralPath "$OutputDir\catalog.json" -Encoding UTF8
 if ($Open) { Start-Process -FilePath "$OutputDir\WinToolbox.exe" }
