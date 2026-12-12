@@ -104,6 +104,71 @@
    <Setter Property="Height" Value="30"/>
    <Setter Property="Padding" Value="0"/>
   </Style>
+  <PathGeometry x:Key="ProgramFolder" Figures="M2,5 Q2,4 3,4 H8 L10,6 H17 Q18,6 18,7 V15 Q18,16 17,16 H3 Q2,16 2,15 Z M2,8.5 H18"/>
+  <PathGeometry x:Key="ProjectFolder" Figures="M7,3 H4 Q3,3 3,4 V16 Q3,17 4,17 H16 Q17,17 17,16 V4 Q17,3 16,3 Z M8,8 L6,10 8,12 M12,8 L14,10 12,12"/>
+  <PathGeometry x:Key="ChangePath" Figures="M8,12 L12,8 M6.5,9 L4,11.5 A3.2,3.2 0 0 0 8.5,16 L11,13.5 M9,6.5 L11.5,4 A3.2,3.2 0 0 1 16,8.5 L13.5,11"/>
+  <PathGeometry x:Key="Rename" Figures="M3,17 L4,13 14,3 Q15,2 16,3 L17,4 Q18,5 17,6 L7,16 Z M12,5 L15,8 M11,17 H17"/>
+  <PathGeometry x:Key="Remove" Figures="M3,5 H17 M7,5 V3 H13 V5 M5,5 L6,17 H14 L15,5 M8.5,8.5 V14 M11.5,8.5 V14"/>
+  <Style x:Key="ActionItem" TargetType="MenuItem">
+   <Setter Property="Foreground" Value="#2B4352"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="MenuItem">
+      <Border x:Name="Row" CornerRadius="7" Background="Transparent" Padding="11,0,16,0" Height="36">
+       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Grid Width="20" Height="20" Margin="0,0,10,0">
+         <Path Data="{Binding Icon, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}"
+               StrokeThickness="1.45" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+        </Grid>
+        <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+       </StackPanel>
+      </Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsHighlighted" Value="True">
+        <Setter TargetName="Row" Property="Background" Value="#E4F5F0"/>
+        <Setter Property="Foreground" Value="#006E5D"/>
+       </Trigger>
+       <Trigger Property="Tag" Value="Remove">
+        <Setter Property="Foreground" Value="#B43E47"/>
+       </Trigger>
+       <MultiTrigger>
+        <MultiTrigger.Conditions>
+         <Condition Property="Tag" Value="Remove"/>
+         <Condition Property="IsHighlighted" Value="True"/>
+        </MultiTrigger.Conditions>
+        <Setter TargetName="Row" Property="Background" Value="#FFF0F1"/>
+       </MultiTrigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="ToolActions" TargetType="ContextMenu">
+   <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+   <Setter Property="FontSize" Value="13"/>
+   <Setter Property="UseLayoutRounding" Value="True"/>
+   <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="ContextMenu">
+      <Grid Margin="12">
+       <Border Background="White" CornerRadius="12">
+        <Border.Effect>
+         <DropShadowEffect Color="#152E40" ShadowDepth="3" BlurRadius="12" Opacity=".18" Direction="270"/>
+        </Border.Effect>
+       </Border>
+       <Border MinWidth="168" Background="White" BorderBrush="#DDE7EA" BorderThickness="1" CornerRadius="12" Padding="5">
+        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+       </Border>
+      </Grid>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
+  <ControlTemplate x:Key="ActionDivider" TargetType="Separator">
+   <Border Margin="10,4" Height="1" Background="#E6EDEF"/>
+  </ControlTemplate>
   <DataTemplate x:Key="ToolsMenu">
    <StackPanel Orientation="Horizontal">
     <Button Style="{StaticResource Small}" Tag="pin"

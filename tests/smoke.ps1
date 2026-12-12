@@ -22,6 +22,22 @@ try {
         }
     }
     $app = [Toolbox]::new($lib)
+    # Inspect the popup without invoking any user programs or folder actions.
+    $factory = [Toolbox].GetMethod('CreateMenu',[Reflection.BindingFlags]'Instance,NonPublic')
+    $trigger = [Windows.Controls.Button]::new()
+    foreach ($case in @(
+        @{Kind='built'; Exists=$true; Actions='ProgramFolder,ProjectFolder'},
+        @{Kind='external'; Exists=$true; Actions='ProgramFolder,ProjectFolder,ChangePath'},
+        @{Kind='external'; Exists=$false; Actions='ProjectFolder,ChangePath'},
+        @{Kind='local'; Exists=$true; Actions='ProgramFolder,ChangePath,Rename,Remove'}
+    )) {
+        $sample = [Tool]::new()
+        $sample.Kind=$case.Kind
+        $sample.Exists=$case.Exists
+        $menu = $factory.Invoke($app,@($sample,$trigger))
+        $items = @($menu.Items | Where-Object { $_ -is [Windows.Controls.MenuItem] })
+        Assert-Toolbox (($items.Tag -join ',') -eq $case.Actions -and !($items | Where-Object { !$_.Icon })) "menu for $($case.Kind) (exists=$($case.Exists))"
+    }
     $view = $app.Window.Content
     $size = [Windows.Size]::new(836,429)
     $view.Measure($size)

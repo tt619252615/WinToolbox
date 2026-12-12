@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Threading;
@@ -246,34 +247,63 @@ public class Toolbox
                     else library.State.Pinned.Add(t.Id);
                     t.Pinned=!t.Pinned;
                     library.Save(); Render(); break;
-                case "more": More(t,b); break;
+                case "more": CreateMenu(t,b).IsOpen=true; break;
             }
         });
     }
 
-    private void More(Tool t,Button button)
+    // Prefer the right edge of the trigger. The outer 12 units hold the popup shadow.
+    private static CustomPopupPlacement[] MenuPlacement(Size popup, Size target, Point offset)
     {
-        var menu=new ContextMenu { PlacementTarget=button, Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom, FontSize=14 };
-        Action<string,Action> add=delegate(string name,Action callback) {
-            var entry=new MenuItem { Header=name, Padding=new Thickness(9,5,14,5) };
+        double right=target.Width-popup.Width+12;
+        double below=target.Height-8;
+        double above=8-popup.Height;
+        return new[] {
+            new CustomPopupPlacement(new Point(right,below),PopupPrimaryAxis.Horizontal),
+            new CustomPopupPlacement(new Point(right,above),PopupPrimaryAxis.Horizontal),
+            new CustomPopupPlacement(new Point(-12,below),PopupPrimaryAxis.Horizontal),
+            new CustomPopupPlacement(new Point(-12,above),PopupPrimaryAxis.Horizontal)
+        };
+    }
+
+    private ContextMenu CreateMenu(Tool t,Button button)
+    {
+        var menu=new ContextMenu {
+            Style=(Style)Window.Resources["ToolActions"], PlacementTarget=button,
+            Placement=PlacementMode.Custom, CustomPopupPlacementCallback=MenuPlacement
+        };
+        Action<string,string,Action> add=delegate(string icon,string name,Action callback) {
+            var entry=new MenuItem {
+                Style=(Style)Window.Resources["ActionItem"], Header=name,
+                Tag=icon, Icon=Window.Resources[icon]
+            };
             entry.Click += delegate { Safe(callback); };
             menu.Items.Add(entry);
         };
-        if (t.Exists) add("打开程序目录",delegate { OpenFolder(Path.GetDirectoryName(t.FileName)); });
-        if (t.Kind!="local") add("打开项目目录",delegate { OpenFolder(Path.Combine(repo,"tools",t.Id)); });
-        if (t.Kind!="built") add("更改程序路径",delegate { SelectExe(t); });
+        Action divider=delegate {
+            if (menu.Items.Count>0)
+                menu.Items.Add(new Separator { Template=(ControlTemplate)Window.Resources["ActionDivider"] });
+        };
+        if (t.Exists) add("ProgramFolder","打开程序目录",delegate { OpenFolder(Path.GetDirectoryName(t.FileName)); });
+        if (t.Kind!="local") add("ProjectFolder","打开项目目录",delegate { OpenFolder(Path.Combine(repo,"tools",t.Id)); });
+        if (t.Kind!="built")
+        {
+            divider();
+            add("ChangePath","更改程序路径",delegate { SelectExe(t); });
+        }
         if (t.Kind=="local")
         {
-            add("重命名",delegate {
+            add("Rename","重命名",delegate {
                 string name=Microsoft.VisualBasic.Interaction.InputBox("工具名称","重命名",t.Name).Trim();
                 if (name.Length==0) return;
                 t.Name=name; library.Save(); Render();
             });
-            add("从工具箱移除",delegate {
+            divider();
+            add("Remove","从工具箱移除",delegate {
                 if (MessageBox.Show(Window,"移除「"+t.Name+"」？原始 EXE 会保留。","移除工具",MessageBoxButton.OKCancel)==MessageBoxResult.OK)
                 { library.Remove(t); Render(); }
             });
         }
-        menu.IsOpen=true;
+        return menu;
     }
 }
