@@ -1,0 +1,6 @@
+{
+  "name": "Thor Cage",
+  "description": "通过 SSH 连接工作台，在独立 Edge 窗口打开。",
+  "keywords": "远程 开发 工作台 终端 翻译 herdr",
+  "kind": "built"
+}

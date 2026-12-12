@@ -1,0 +1,11 @@
+/dist/
+/out/
+*.local.json
+*.user
+*.log
+*.exe
+*.pdb
+.vs/
+.vscode/
+bin/
+obj/

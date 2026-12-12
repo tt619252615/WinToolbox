@@ -1,0 +1,7 @@
+{
+  "name": "微信 API",
+  "description": "手动启动微信 API，或切换到已有控制窗口。",
+  "keywords": "微信 WeChat WeixinLoginControl.Host 本机 服务",
+  "kind": "external",
+  "port": 8765
+}
