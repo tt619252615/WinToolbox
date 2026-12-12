@@ -50,7 +50,7 @@ jobs:
                           Value=dict(WFDictionaryFieldValueItems=list(items)))
 
           config = action("gettext", "提醒配置", WFTextActionText="")
-          fields = action("text.split", "配置项", WFTextInput=text("", config),
+          fields = action("text.split", "配置项", text=text("", config),
                           WFTextSeparator="Custom", WFTextCustomSeparator="|")
           host = action("getitemfromlist", "接收主机", WFInput=ref(fields), WFItemSpecifier="First Item")
           key = action("getitemfromlist", "提醒凭据", WFInput=ref(fields), WFItemSpecifier="Last Item")
@@ -75,6 +75,16 @@ jobs:
                   Text="粘贴 WinToolbox 提醒模板生成的 iPhone 配置串。仅使用自己电脑生成的配置。")],
               WFWorkflowActions=actions,
           )
+          # iOS treats unknown parameter names as an empty input even after successful signing.
+          params = [a["WFWorkflowActionParameters"] for a in actions]
+          def source(value):
+              return value["Value"]["attachmentsByRange"]["{0, 1}"]["OutputUUID"]
+          assert source(params[1]["text"]) == params[0]["UUID"]
+          assert all(p["WFInput"]["Value"]["OutputUUID"] == params[1]["UUID"] for p in params[2:4])
+          assert params[4]["WFURL"]["Value"]["attachmentsByRange"]["{8, 1}"]["OutputUUID"] == params[2]["UUID"]
+          assert header["WFValue"]["Value"]["attachmentsByRange"]["{7, 1}"]["OutputUUID"] == params[3]["UUID"]
+          assert [p["WFItemSpecifier"] for p in params[2:4]] == ["First Item","Last Item"]
+          assert "example.test:19443|notice-test".split(params[1]["WFTextCustomSeparator"]) == ["example.test:19443","notice-test"]
           with open("template.shortcut", "wb") as out:
               plistlib.dump(shortcut, out, fmt=plistlib.FMT_BINARY, sort_keys=False)
           PY
