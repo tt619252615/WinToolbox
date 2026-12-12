@@ -1,8 +1,6 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.ComponentModel;
 
@@ -65,12 +63,7 @@ public sealed class Tunnel : INotifyPropertyChanged, IDisposable
         var ssh=Path.Combine(Environment.SystemDirectory,@"OpenSSH\ssh.exe");
         if (!File.Exists(ssh)) throw new FileNotFoundException("请先安装 Windows OpenSSH 客户端。");
         string args=Rule.Arguments();
-        using (var probe=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp))
-        {
-            probe.ExclusiveAddressUse=true;
-            try { probe.Bind(new IPEndPoint(IPAddress.Loopback,Rule.LocalPort)); }
-            catch (SocketException) { throw new IOException("本机端口 "+Rule.LocalPort+" 已占用或不可用，请换一个端口。"); }
-        }
+        LocalPorts.Require(Rule.LocalPort);
         var p=new Process { StartInfo=new ProcessStartInfo(ssh,args) {
             UseShellExecute=false, CreateNoWindow=true, RedirectStandardError=true, RedirectStandardInput=true
         }};

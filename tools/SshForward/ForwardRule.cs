@@ -59,6 +59,12 @@ public sealed class ForwardRule
     [ScriptIgnore] public string Access { get { return Protocol=="TCP"?Local:Protocol.ToLowerInvariant()+"://"+Local; } }
     [ScriptIgnore] public string Hop { get { return Host+(SshPort==0?"":" (SSH "+SshPort+")"); } }
     [ScriptIgnore] public string Route { get { return Access+"   →   "+Hop+"   →   "+Target; } }
+    public ForwardRule WithLocalPort(int port)
+    {
+        var copy=(ForwardRule)MemberwiseClone();
+        copy.LocalPort=port;
+        return copy;
+    }
     public string Arguments()
     {
         Validate();

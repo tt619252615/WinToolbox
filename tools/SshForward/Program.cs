@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 [assembly: AssemblyTitle("SSH 端口转发")]
@@ -102,7 +103,15 @@ public sealed class ForwardWindow
         local.LostKeyboardFocus+=delegate { if (!setting && !manual) Suggest(); };
         loginPort.TextChanged+=delegate { Preview(); };
         protocol.SelectionChanged+=delegate { Preview(); };
+        Btn("Dismiss").Click+=delegate { Dismiss(); };
+        Btn("Secondary").Click+=delegate { FinishDialog(secondaryAction); };
+        Btn("Primary").Click+=delegate { FinishDialog(primaryAction); };
         Window.PreviewKeyDown+=delegate(object sender,KeyEventArgs e) {
+            if (DialogOpen)
+            {
+                if (e.Key==Key.Escape) { Dismiss(); e.Handled=true; }
+                return;
+            }
             if (e.Key==Key.Escape && editing!=null && !host.IsDropDownOpen && !protocol.IsDropDownOpen)
             { Reset(); e.Handled=true; }
             if (e.Key==Key.Enter && (Keyboard.Modifiers==ModifierKeys.Control || remote.IsKeyboardFocused || local.IsKeyboardFocused)
@@ -118,14 +127,15 @@ public sealed class ForwardWindow
             if (host.Text.Length==0) host.Focus(); else remote.Focus();
         };
         Window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e) {
+            if (DialogOpen) { e.Cancel=true; Dismiss(); return; }
             int n=tunnels.Count(t=>t.Running);
             if (n==0) return;
-            if (MessageBox.Show(Window,"关闭会停止 "+n+" 条转发。若要继续使用，请取消并最小化窗口。",
-                "停止转发并退出？",MessageBoxButton.OKCancel,MessageBoxImage.Question,MessageBoxResult.Cancel)!=MessageBoxResult.OK)
-            { e.Cancel=true; return; }
-            foreach (var t in tunnels)
-                try { t.Stop(); }
-                catch (Exception ex) { e.Cancel=true; Warn(ex); }
+            e.Cancel=true;
+            ShowDialog("停止转发并退出？","关闭窗口会停止 "+n+" 条转发。最小化窗口可以保持连接。",
+                "停止并退出",delegate {
+                    foreach (var t in tunnels) t.Stop();
+                    Window.Close();
+                },"取消");
         };
         Window.Closed+=delegate { timer.Stop(); };
         Preview();
@@ -137,9 +147,78 @@ public sealed class ForwardWindow
         try { a(); }
         catch (Exception e) { if (!Window.IsVisible) throw; Warn(e); }
     }
+    private Action primaryAction,secondaryAction;
+    private IInputElement priorFocus;
+    private bool DialogOpen { get { return Get<Grid>("Overlay").Visibility==Visibility.Visible; } }
+
+    private void ShowDialog(string heading,string body,string accept,Action confirm,
+        string other=null,Action secondary=null,bool danger=false)
+    {
+        priorFocus=Keyboard.FocusedElement;
+        primaryAction=confirm;
+        secondaryAction=secondary;
+        Label("DialogTitle").Text=heading;
+        Label("DialogText").Text=body;
+        Btn("Primary").Content=accept;
+        Btn("Secondary").Content=other;
+        Btn("Secondary").Visibility=other==null?Visibility.Collapsed:Visibility.Visible;
+        Get<Grid>("Comparison").Visibility=Visibility.Collapsed;
+        Get<System.Windows.Shapes.Path>("NoticeIcon").Visibility=danger?Visibility.Collapsed:Visibility.Visible;
+        Get<System.Windows.Shapes.Path>("TrashIcon").Visibility=danger?Visibility.Visible:Visibility.Collapsed;
+        Get<Border>("SymbolBox").Background=danger ? Brushes.MistyRose : new SolidColorBrush(Color.FromRgb(255,242,218));
+        Btn("Primary").Background=new SolidColorBrush(danger?Color.FromRgb(177,56,65):Color.FromRgb(8,125,110));
+        Get<Grid>("Overlay").Visibility=Visibility.Visible;
+        Get<DockPanel>("Workspace").IsEnabled=false;
+        Btn(other==null?"Primary":"Dismiss").Focus();
+    }
+
+    private void Dismiss()
+    {
+        Get<Grid>("Overlay").Visibility=Visibility.Collapsed;
+        Get<DockPanel>("Workspace").IsEnabled=true;
+        primaryAction=null;
+        secondaryAction=null;
+        if (priorFocus!=null) Keyboard.Focus(priorFocus);
+        priorFocus=null;
+    }
+
+    private void FinishDialog(Action action)
+    {
+        Dismiss();
+        if (action!=null) Safe(action);
+    }
+
     private void Warn(Exception e)
     {
-        MessageBox.Show(Window,e.Message,"SSH 端口转发",MessageBoxButton.OK,MessageBoxImage.Warning);
+        ShowDialog(e is ArgumentException?"请检查转发设置":"无法完成操作",e.Message,"知道了",null);
+    }
+
+    private void PortDialog(PortUnavailable issue,ForwardRule rule,Tunnel original,bool fromForm)
+    {
+        Action edit=delegate {
+            if (!fromForm) Edit(original);
+            local.Focus();
+            local.SelectAll();
+        };
+        int suggested=LocalPorts.Alternative(rule,tunnels.Select(t=>t.Rule.LocalPort));
+        if (suggested==0)
+        {
+            ShowDialog(issue.Heading,issue.Message,"手动修改",edit,"取消");
+            return;
+        }
+        ShowDialog(issue.Heading,issue.Message,"换用并启动",delegate {
+            var replacement=rule.WithLocalPort(suggested);
+            Commit(replacement,original,true,fromForm);
+        },"手动修改",edit);
+        Label("OldPort").Text=rule.LocalPort.ToString();
+        Label("NewPort").Text=suggested.ToString();
+        Get<Grid>("Comparison").Visibility=Visibility.Visible;
+    }
+
+    private void StartExisting(Tunnel t)
+    {
+        try { t.Start(); }
+        catch (PortUnavailable e) { PortDialog(e,t.Rule,t,false); }
     }
     private void Expand(bool open)
     {
@@ -194,20 +273,28 @@ public sealed class ForwardWindow
 
     private void Save(bool start)
     {
-        var r=FormRule();
-        if (editing!=null && editing.Running) throw new InvalidOperationException("编辑前请先停止该转发。");
-        var existing=tunnels.FirstOrDefault(t=>t!=editing && t.Rule.Host==r.Host && t.Rule.SshPort==r.SshPort &&
-            t.Rule.LocalPort==r.LocalPort && t.Rule.Target==r.Target);
-        if (existing!=null)
+        Commit(FormRule(),editing,start,true);
+    }
+
+    private void Commit(ForwardRule r,Tunnel original,bool start,bool fromForm)
+    {
+        if (original!=null && original.Running) throw new InvalidOperationException("编辑前请先停止该转发。");
+        if (tunnels.Any(t=>t!=original && t.Rule.Host==r.Host && t.Rule.SshPort==r.SshPort &&
+            t.Rule.LocalPort==r.LocalPort && t.Rule.Target==r.Target))
             throw new InvalidOperationException("这条转发已经保存，可以在下方直接启动或编辑。");
         var entry=new Tunnel(r);
         var list=tunnels.Select(t=>t.Rule).ToList();
-        int index=editing==null?-1:tunnels.IndexOf(editing);
+        int index=original==null?-1:tunnels.IndexOf(original);
         if (index<0) list.Insert(0,r); else list[index]=r;
-        RuleStore.Write(path,list);
+        if (start)
+        {
+            try { entry.Start(); }
+            catch (PortUnavailable e) { PortDialog(e,r,original,fromForm); return; }
+        }
+        try { RuleStore.Write(path,list); }
+        catch { entry.Dispose(); throw; }
         if (index<0) tunnels.Insert(0,entry); else tunnels[index]=entry;
-        Reset();
-        if (start) entry.Start();
+        if (fromForm) Reset();
         Summary();
     }
     private void Reset()
@@ -272,16 +359,18 @@ public sealed class ForwardWindow
                 case "toggle":
                     if (t.Running) t.Stop();
                     else if (editing==t) throw new InvalidOperationException("请先完成或取消编辑。");
-                    else t.Start();
+                    else StartExisting(t);
                     break;
                 case "edit": Edit(t); break;
                 case "delete":
-                    if (MessageBox.Show(Window,"确定"+(t.Running?"停止并":"")+"删除「"+t.Rule.Name+"」？",
-                        "删除转发",MessageBoxButton.OKCancel,MessageBoxImage.Question)!=MessageBoxResult.OK) return;
-                    t.Stop();
-                    RuleStore.Write(path,tunnels.Where(x=>x!=t).Select(x=>x.Rule));
-                    tunnels.Remove(t);
-                    if (editing==t) Reset();
+                    ShowDialog("删除转发规则？","将"+(t.Running?"停止并":"")+"删除「"+t.Rule.Name+"」。此操作无法撤销。",
+                        t.Running?"停止并删除":"删除规则",delegate {
+                            t.Stop();
+                            RuleStore.Write(path,tunnels.Where(x=>x!=t).Select(x=>x.Rule));
+                            tunnels.Remove(t);
+                            if (editing==t) Reset();
+                            Summary();
+                        },"取消",null,true);
                     break;
             }
             Summary();

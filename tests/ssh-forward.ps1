@@ -79,7 +79,36 @@ try {
         $denied=$false
         try { $tunnel.Start() } catch { $denied=$true }
         Assert-Forward ($denied -and !$tunnel.Running -and $listener.Server.IsBound) 'busy port protected'
+        Invoke-UiButton 'Advanced'
+        $remote.Text='4389'
+        $local.Text=[string]$r.LocalPort
+        Invoke-UiButton 'Start'
+        $overlay=$window.FindName('Overlay')
+        $suggestion=[int]$window.FindName('NewPort').Text
+        Assert-Forward ($overlay.Visibility -eq 'Visible' -and $window.FindName('OldPort').Text -eq $local.Text -and
+            $suggestion -gt 0 -and $suggestion -notin @($r.LocalPort,18080,13000)) 'busy port dialog and alternative'
+        Invoke-UiButton 'Secondary'
+        Assert-Forward ($overlay.Visibility -eq 'Collapsed' -and $remote.Text -eq '4389' -and $local.Text -eq [string]$r.LocalPort -and
+            $rows.Items.Count -eq 2 -and [RuleStore]::Read($state).Count -eq 2) 'draft preserved without saving'
+        Invoke-UiButton 'Save'
+        $saved=$rows.Items[0]
+        $startExisting=$app.GetType().GetMethod('StartExisting',[Reflection.BindingFlags]'Instance,NonPublic')
+        $startExisting.Invoke($app,@($saved))
+        Assert-Forward ($overlay.Visibility -eq 'Visible' -and !$saved.Running) 'busy saved rule opens dialog'
+        Invoke-UiButton 'Dismiss'
+        Assert-Forward ($remote.Text -eq '' -and [RuleStore]::Read($state)[0].LocalPort -eq $r.LocalPort) 'dismiss keeps saved rule'
+        $startExisting.Invoke($app,@($saved))
+        Invoke-UiButton 'Secondary'
+        Assert-Forward ($remote.Text -eq '4389' -and $local.SelectedText -eq [string]$r.LocalPort) 'manual edit selects local port'
+        $replacement=$saved.Rule.WithLocalPort($suggestion)
+        Assert-Forward ($replacement.LocalPort -eq $suggestion -and $replacement.Target -eq $saved.Rule.Target -and
+            $saved.Rule.LocalPort -eq $r.LocalPort) 'replacement changes only local port'
+        Invoke-UiButton 'Cancel'
     } finally { $listener.Stop() }
+    $ranges="  14387    14486 *`r`n 14487   14586`r`n"
+    Assert-Forward ([LocalPorts]::RangeFor($ranges,14389) -eq "14387$([char]0x2013)14486" -and
+        [LocalPorts]::RangeFor($ranges,14586) -eq "14487$([char]0x2013)14586" -and
+        !([LocalPorts]::RangeFor($ranges,14386))) 'Windows TCP exclusion ranges'
     $window.Close()
 } finally {
     foreach ($file in @($state,$config)) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }

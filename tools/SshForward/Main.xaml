@@ -88,7 +88,8 @@
    </Setter.Value></Setter>
   </Style>
  </Window.Resources>
- <DockPanel Background="#F4F7F9">
+ <Grid Background="#F4F7F9">
+ <DockPanel Name="Workspace" Background="#F4F7F9">
   <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DCE6EB" BorderThickness="0,0,0,1" Padding="25,17">
    <DockPanel>
     <Border DockPanel.Dock="Right" VerticalAlignment="Center" Background="#E5F5F0" CornerRadius="12" Padding="11,5">
@@ -216,4 +217,63 @@
    </ScrollViewer>
   </Grid>
  </DockPanel>
+  <Grid Name="Overlay" Visibility="Collapsed" Background="#60112737" KeyboardNavigation.TabNavigation="Cycle"
+        KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+   <Grid Width="416" VerticalAlignment="Center" HorizontalAlignment="Center">
+    <Border Background="White" CornerRadius="18">
+     <Border.Effect>
+      <DropShadowEffect Color="#142D3D" Opacity=".23" BlurRadius="29" ShadowDepth="7" Direction="270"/>
+     </Border.Effect>
+    </Border>
+    <Border Background="White" CornerRadius="18" Padding="25,22,25,23">
+     <StackPanel>
+      <DockPanel>
+       <Button Name="Dismiss" DockPanel.Dock="Right" Width="30" Height="30" Padding="9,0" Margin="0,0,-7,0"
+               AutomationProperties.Name="关闭提示" ToolTip="关闭 (Esc)">
+        <Path Stroke="#647A8A" StrokeThickness="1.55" Data="M0,0L11,11 M0,11L11,0" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+       </Button>
+       <Border Name="SymbolBox" Width="40" Height="40" CornerRadius="12" Background="#FFF2DA" Margin="0,0,13,0">
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+         <Path Name="NoticeIcon" Stroke="#B5680E" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+               Data="M1,11 A10,10 0 1 0 21,11 A10,10 0 1 0 1,11 M11,5.8 L11,12 M11,15.6 L11,16"/>
+         <Path Name="TrashIcon" Stroke="#BD3D44" StrokeThickness="1.75" StrokeLineJoin="Round" Visibility="Collapsed"
+               Data="M2,6H20 M8,6V3H14V6 M5,6L6,20H16L17,6 M9,10V16 M13,10V16"/>
+        </Grid>
+       </Border>
+       <TextBlock Name="DialogTitle" VerticalAlignment="Center" FontSize="18" FontWeight="Bold" TextWrapping="Wrap"/>
+      </DockPanel>
+      <ScrollViewer MaxHeight="124" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,15,0,0" Focusable="False">
+       <TextBlock Name="DialogText" FontSize="14" Foreground="#496174" LineHeight="23" TextWrapping="Wrap"/>
+      </ScrollViewer>
+      <Grid Name="Comparison" Margin="0,17,0,0">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition/><ColumnDefinition Width="46"/><ColumnDefinition/>
+       </Grid.ColumnDefinitions>
+       <Border Background="#F2F5F7" CornerRadius="10" Padding="5,11">
+        <StackPanel HorizontalAlignment="Center">
+         <TextBlock Text="当前端口" FontSize="12" Foreground="#657A89" HorizontalAlignment="Center"/>
+         <TextBlock Name="OldPort" FontFamily="Segoe UI" FontWeight="DemiBold" FontSize="22" Foreground="#526675" HorizontalAlignment="Center"/>
+        </StackPanel>
+       </Border>
+       <Path Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M1 7H20 M14 1L20 7 14 13"
+             Stroke="#78949A" StrokeLineJoin="Round" StrokeThickness="1.8"/>
+       <Border Grid.Column="2" Background="#E2F5EF" CornerRadius="10" Padding="5,11">
+        <StackPanel HorizontalAlignment="Center">
+         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Path Data="M1 6L5 10 12 2" Stroke="#008170" StrokeThickness="1.75" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,5,0"/>
+          <TextBlock Text="可用端口" FontSize="12" Foreground="#077362"/>
+         </StackPanel>
+         <TextBlock Name="NewPort" FontFamily="Segoe UI" FontWeight="DemiBold" FontSize="22" Foreground="#006B5A" HorizontalAlignment="Center"/>
+        </StackPanel>
+       </Border>
+      </Grid>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+       <Button Name="Secondary" Background="#EFF3F6" Foreground="#364F5F" Height="38" Padding="17,0" Margin="0,0,11,0"/>
+       <Button Name="Primary" Background="#087D6E" Foreground="White" FontWeight="DemiBold" Height="38" Padding="18,0"/>
+      </StackPanel>
+     </StackPanel>
+    </Border>
+   </Grid>
+  </Grid>
+ </Grid>
 </Window>
